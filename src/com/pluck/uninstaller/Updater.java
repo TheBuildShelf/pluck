@@ -36,8 +36,14 @@ final class Updater {
             JSONObject asset = assets.getJSONObject(i);
             String url = asset.getString("browser_download_url");
             if (!"Pluck.apk".equals(asset.getString("name")) || !url.startsWith(ASSETS)) continue;
-            File apk = new File(context.getCacheDir(), "update.apk");
-            if (!isUpdate(context, apk, mine)) Net.download(url, apk);
+            // One file per release, and only a complete download gets the final name.
+            String tag = release.getString("tag_name").replaceAll("[^0-9A-Za-z.]", "");
+            File apk = new File(context.getCacheDir(), "update-" + tag + ".apk");
+            if (!isUpdate(context, apk, mine)) {
+                File part = new File(context.getCacheDir(), "update.part");
+                Net.download(url, part);
+                if (!part.renameTo(apk)) throw new IOException("Could not save update");
+            }
             return isUpdate(context, apk, mine) ? apk : null;
         }
         return null;
